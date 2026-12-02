@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unlock Encypt - Extract Code</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0a0e14;
+    color: #c9d1d9;
+    font-family: 'Courier New', monospace;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .container {
+    width: 100%;
+    max-width: 900px;
+  }
+  h1 {
+    color: #58a6ff;
+    text-align: center;
+    margin-bottom: 5px;
+    font-size: 24px;
+    letter-spacing: 2px;
+  }
+  .sub {
+    text-align: center;
+    color: #8b949e;
+    font-size: 13px;
+    margin-bottom: 25px;
+  }
+  .upload-box {
+    background: #161b22;
+    border: 2px dashed #30363d;
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: .3s;
+    margin-bottom: 20px;
+  }
+  .upload-box:hover {
+    border-color: #58a6ff;
+    background: #1c2128;
+  }
+  .upload-box input[type="file"] {
+    display: none;
+  }
+  .upload-box p {
+    color: #8b949e;
+    font-size: 15px;
+    margin-bottom: 10px;
+  }
+  .upload-box span {
+    color: #58a6ff;
+    font-weight: bold;
+  }
+  .header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .header-bar h2 {
+    font-size: 16px;
+    color: #3fb950;
+  }
+  button {
+    background: #238636;
+    color: #fff;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-weight: bold;
+    cursor: pointer;
+    transition: .2s;
+  }
+  button:hover { background: #2ea043; }
+  button:disabled { background: #484f58; cursor: not-allowed; }
+  pre {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 20px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #79c0ff;
+    white-space: pre;
+    min-height: 150px;
+  }
+  .status {
+    margin-top: 15px;
+    padding: 10px;
+    border-radius: 6px;
+    font-size: 14px;
+    display: none;
+  }
+  .status.success { background: #238636; color: #fff; display: block; }
+  .status.error { background: #da3633; color: #fff; display: block; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🔓 UNLOCK ENCRYPT</h1>
+  <p class="sub">Upload file (.html / .txt / .zip) yang di-encrypt Base64, dapatkan kode aslinya.</p>
+
+  <label class="upload-box" for="fileInput">
+    <p>Klik untuk pilih file atau <span>Drag & Drop</span> di sini</p>
+    <input type="file" id="fileInput" accept=".html,.txt,.js,.zip">
+  </label>
+
+  <div id="status" class="status"></div>
+
+  <div id="resultArea" style="display:none;">
+    <div class="header-bar">
+      <h2>✅ Kode Asli Ditemukan</h2>
+      <button onclick="copyCode()">Copy Code</button>
+    </div>
+    <pre id="output">—</pre>
+  </div>
+</div>
+
+<script>
+const fileInput = document.getElementById('fileInput');
+const statusDiv = document.getElementById('status');
+const resultArea = document.getElementById('resultArea');
+const output = document.getElementById('output');
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  processFile(file);
+});
+
+// Drag and drop
+document.body.addEventListener('dragover', (e) => e.preventDefault());
+document.body.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (e.dataTransfer.files.length) {
+    processFile(e.dataTransfer.files[0]);
+  }
+});
+
+function showStatus(msg, type) {
+  statusDiv.textContent = msg;
+  statusDiv.className = 'status ' + type;
+}
+
+function processFile(file) {
+  resultArea.style.display = 'none';
+  statusDiv.className = 'status';
+  showStatus('Membaca file...', 'success');
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    let content = e.target.result;
+
+    try {
+      let finalCode = "";
+      
+      // 1. Cek apakah ini file HTML yang dibungkus Base64 (seperti kasus tadi)
+      if (file.name.endsWith('.html')) {
+        // Cari string Base64 panjang di dalam file
+        const match = content.match(/(?:var\s+_p\s*=\s*["']|atob\s*\(\s*["'])([A-Za-z0-9+/=\s]{50,})["']/);
+        
+        if (match) {
+          const base64Str = match[1].trim().replace(/\s+/g, '');
+          finalCode = decodeBase64(base64Str);
+          showStatus('Base64 di dalam file HTML berhasil dibongkar!', 'success');
+        } else {
+          // Kalau gak nemu pola, coba decode seluruh file sebagai Base64
+          try {
+            finalCode = decodeBase64(content.trim().replace(/\s+/g, ''));
+            showStatus('Seluruh isi file berhasil di-decode dari Base64!', 'success');
+          } catch (err) {
+            finalCode = content;
+            showStatus('File tidak terdeteksi Base64. Menampilkan isi mentah.', 'success');
+          }
+        }
+      } 
+      // 2. Kalau file teks biasa, coba decode Base64 murni
+      else {
+        try {
+          finalCode = decodeBase64(content.trim().replace(/\s+/g, ''));
+          showStatus('File berhasil di-decode dari Base64!', 'success');
+        } catch (err) {
+          finalCode = content;
+          showStatus('Bukan Base64 valid. Menampilkan isi mentah.', 'success');
+        }
+      }
+
+      // Tampilkan hasil
+      output.textContent = finalCode;
+      resultArea.style.display = 'block';
+
+    } catch (error) {
+      showStatus('Gagal memproses file: ' + error.message, 'error');
+    }
+  };
+
+  reader.onerror = () => showStatus('Gagal membaca file.', 'error');
+
+  // Baca sebagai teks
+  reader.readAsText(file);
+}
+
+function decodeBase64(str) {
+  try {
+    // Handle URL-safe base64
+    let safeStr = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (safeStr.length % 4) safeStr += '=';
+    
+    const bin = atob(safeStr);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    
+    // Decode UTF-8
+    const decoder = new TextDecoder('utf-8');
+    return decoder.decode(bytes);
+  } catch (e) {
+    throw new Error('String bukan Base64 yang valid.');
+  }
+}
+
+function copyCode() {
+  const text = output.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    const original = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = original, 2000);
+  });
+}
+</script>
+
+</body>
+</html>
